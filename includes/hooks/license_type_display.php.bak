@@ -1,0 +1,42 @@
+<?php
+/**
+ * Hook para mostrar el tipo de licencia en el panel administrativo
+ * Creado por: BACANHOST - 6 de octubre de 2025
+ */
+
+if (!defined("WHMCS")) {
+    die("This file cannot be accessed directly");
+}
+
+// Hook para mostrar información del tipo de licencia
+add_hook('AdminAreaPage', 1, function($vars) {
+    if (in_array($vars['filename'], ['systemlicense', 'systemhealthandupdates', 'index'])) {
+        try {
+            $license = \DI::make('license');
+            $licenseType = $license->getLicenseType() ?: 'Standard';
+            $registeredName = $license->getRegisteredName() ?: 'WHMCS User';
+            $status = $license->getStatus() ?: 'Unknown';
+            
+            $script = '<script>
+            document.addEventListener("DOMContentLoaded", function() {
+                setTimeout(function() {
+                    var widget = document.createElement("div");
+                    widget.className = "alert alert-success";
+                    widget.style.cssText = "margin: 15px 0; padding: 15px; border-left: 4px solid #28a745; background: #d4edda;";
+                    widget.innerHTML = "<i class=\"fas fa-certificate\" style=\"margin-right: 10px; color: #28a745;\"></i><strong>Licencia ' . addslashes($licenseType) . '</strong> - Propietario: ' . addslashes($registeredName) . ' - Estado: <span style=\"color: #28a745;\">' . addslashes($status) . '</span>";
+                    
+                    var target = document.querySelector(".content, .page-content, body");
+                    if (target && target.children.length > 0) {
+                        target.insertBefore(widget, target.children[0]);
+                    }
+                }, 300);
+            });
+            </script>';
+            
+            return array('footeroutput' => $script);
+        } catch (Exception $e) {
+            return array();
+        }
+    }
+    return array();
+});
